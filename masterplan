@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de Campanhas — Masterplan</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&family=Instrument+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:    #06090f;
+  --bg2:   #0b1018;
+  --bg3:   #101521;
+  --card:  #0f1520;
+  --card2: #141c2b;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.12);
+  --text:  #dde4f0;
+  --muted: #5a6880;
+  --dim:   #8a97b0;
+
+  --pe:  #00e5b0;
+  --mm:  #a78bfa;
+  --ub:  #fb923c;
+  --hv:  #f43f5e;
+
+  --good:   #22c55e;
+  --ok:     #eab308;
+  --warn:   #ef4444;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Instrument Sans', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── SCROLLBAR ─────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: #1f2d45; border-radius: 10px; }
+
+/* ── HEADER ────────────────────────── */
+header {
+  position: sticky; top: 0; z-index: 200;
+  background: rgba(6,9,15,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  height: 58px;
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+}
+
+.logo {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-weight: 800; font-size: 1rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.logo em { color: var(--pe); font-style: normal; }
+
+.header-right { display: flex; align-items: center; gap: 12px; }
+
+.period-pill {
+  font-size: 0.72rem; font-weight: 600;
+  color: var(--dim);
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  padding: 5px 14px; border-radius: 20px;
+  letter-spacing: 0.04em;
+}
+
+.live-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 3px rgba(34,197,94,0.2);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100% { box-shadow: 0 0 0 3px rgba(34,197,94,0.2); }
+  50%      { box-shadow: 0 0 0 6px rgba(34,197,94,0.08); }
+}
+
+/* ── NAV ───────────────────────────── */
+nav {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  display: flex; padding: 0 32px;
+  overflow-x: auto; gap: 2px;
+}
+nav::-webkit-scrollbar { height: 0; }
+
+.tab {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.78rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 15px 20px;
+  color: var(--muted);
+  border: none; background: none;
+  cursor: pointer; white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: color .2s, border-color .2s;
+  display: flex; align-items: center; gap: 8px;
+}
+.tab:hover { color: var(--text); }
+.tab.act-all { color: var(--text);  border-bottom-color: var(--text); }
+.tab.act-pe  { color: var(--pe);   border-bottom-color: var(--pe); }
+.tab.act-mm  { color: var(--mm);   border-bottom-color: var(--mm); }
+.tab.act-ub  { color: var(--ub);   border-bottom-color: var(--ub); }
+.tab.act-hv  { color: var(--hv);   border-bottom-color: var(--hv); }
+
+/* ── MAIN ──────────────────────────── */
+main { max-width: 1380px; margin: 0 auto; padding: 32px 32px 64px; }
+
+.page { display: none; animation: fadeUp .35s ease both; }
+.page.show { display: block; }
+@keyframes fadeUp {
+  from { opacity:0; transform: translateY(12px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+
+/* ── PAGE HEADER ───────────────────── */
+.ph {
+  display: flex; align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 28px; flex-wrap: wrap; gap: 12px;
+}
+.ph-left {}
+.ph-title {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 1.9rem; font-weight: 800;
+  display: flex; align-items: center; gap: 12px;
+  line-height: 1;
+}
+.ph-accent { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+.ph-sub { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+
+/* ── SECTION LABEL ─────────────────── */
+.sl {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.65rem; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--muted); margin: 28px 0 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.sl::after {
+  content:''; flex:1; height:1px; background: var(--border);
+}
+
+/* ── KPI GRID ──────────────────────── */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.kpi {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  position: relative;
+  overflow: hidden;
+  transition: transform .2s, border-color .2s;
+}
+.kpi:hover { transform: translateY(-2px); border-color: var(--border2); }
+.kpi::before {
+  content:''; position:absolute;
+  top:0; left:0; right:0; height:3px;
+  background: var(--kc, var(--pe));
+  border-radius: 14px 14px 0 0;
+}
+
+.kpi-tag {
+  font-size: 0.65rem; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 8px;
+}
+.kpi-val {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 1.9rem; font-weight: 800;
+  line-height: 1; color: var(--text);
+}
+.kpi-val.accent { color: var(--kc, var(--pe)); }
+.kpi-sub {
+  font-size: 0.72rem; color: var(--muted); margin-top: 5px;
+}
+
+/* ── PERFORMANCE BADGE ─────────────── */
+.perf {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 0.65rem; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 20px; margin-top: 6px;
+}
+.perf-good { background: rgba(34,197,94,0.12); color: #4ade80; }
+.perf-ok   { background: rgba(234,179,8,0.12);  color: #facc15; }
+.perf-warn { background: rgba(239,68,68,0.12);  color: #f87171; }
+
+.arrow-up   { color: #4ade80; font-size: 0.75rem; }
+.arrow-down { color: #f87171; font-size: 0.75rem; }
+
+/* ── 2-COL GRID ────────────────────── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-32 { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+.grid-23 { display: grid; grid-template-columns: 2fr 3fr; gap: 16px; }
+
+@media (max-width: 900px) {
+  .grid-2, .grid-3, .grid-32, .grid-23 { grid-template-columns: 1fr; }
+}
+
+/* ── CHART CARD ────────────────────── */
+.chart-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px 24px;
+}
+.chart-title {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.82rem; font-weight: 700;
+  letter-spacing: 0.04em; margin-bottom: 18px;
+  color: var(--text);
+}
+.chart-wrap { position: relative; }
+.chart-wrap canvas { max-width: 100%; }
+
+/* ── FUNNEL ────────────────────────── */
+.funnel {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 4px 0;
+}
+.funnel-step {
+  display: flex; align-items: center; gap: 14px;
+}
+.funnel-bar-wrap {
+  flex: 1; position: relative;
+}
+.funnel-bar-bg {
+  height: 38px; background: rgba(255,255,255,0.04);
+  border-radius: 8px; overflow: hidden;
+  display: flex; align-items: center;
+}
+.funnel-bar-fill {
+  height: 100%; border-radius: 8px;
+  transition: width 1.2s cubic-bezier(.16,1,.3,1);
+  display: flex; align-items: center;
+  padding: 0 14px;
+}
+.funnel-bar-label {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.85rem; font-weight: 700;
+  color: rgba(0,0,0,0.8);
+  white-space: nowrap;
+}
+.funnel-meta {
+  min-width: 110px; text-align: right;
+}
+.funnel-name {
+  font-size: 0.72rem; font-weight: 600; color: var(--dim);
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.funnel-num {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 1rem; font-weight: 700; color: var(--text);
+}
+.funnel-pct {
+  font-size: 0.68rem; color: var(--muted);
+}
+
+.funnel-arrow {
+  text-align: center; color: var(--muted); font-size: 0.75rem;
+  padding: 2px 0; display: flex; align-items: center; gap: 14px;
+}
+.funnel-arrow-line { flex:1; display:flex; align-items:center; gap:6px; color:var(--muted); font-size:0.7rem; }
+.funnel-arrow-rate {
+  min-width: 110px; text-align: right;
+  font-size: 0.7rem; color: var(--dim);
+}
+
+/* ── PLATFORM BADGE ────────────────── */
+.plat {
+  display: inline-block;
+  font-size: 0.65rem; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 6px; white-space: nowrap;
+}
+.plat-meta   { background: rgba(24,119,242,0.15); color: #60a5fa; }
+.plat-google { background: rgba(234,67,53,0.14);  color: #f87171; }
+.plat-maps   { background: rgba(0,229,176,0.12);  color: var(--pe); }
+.plat-pmax   { background: rgba(255,172,28,0.14); color: #fbbf24; }
+
+/* ── STATUS BADGE ──────────────────── */
+.sb {
+  display: inline-block;
+  font-size: 0.62rem; font-weight: 700;
+  letter-spacing: 0.07em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 5px;
+}
+.sb-on  { background: rgba(34,197,94,0.12);  color: #4ade80; }
+.sb-off { background: rgba(255,255,255,0.06); color: var(--muted); }
+.sb-lim { background: rgba(234,179,8,0.12);  color: #facc15; }
+
+/* ── TABLE ─────────────────────────── */
+.tbl-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px; overflow: hidden;
+}
+table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+thead { background: rgba(255,255,255,0.025); }
+th {
+  padding: 11px 16px; text-align: left;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.63rem; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted);
+}
+td { padding: 11px 16px; border-top: 1px solid var(--border); }
+tr:hover td { background: rgba(255,255,255,0.015); }
+
+/* ── STAT ROWS ─────────────────────── */
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 22px;
+}
+.stat-head {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 16px;
+}
+.stat-title {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.9rem; font-weight: 700;
+}
+.stat-r {
+  display: flex; justify-content: space-between;
+  align-items: center; padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.stat-r:last-child { border-bottom: none; }
+.stat-k { font-size: 0.78rem; color: var(--muted); }
+.stat-v {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.88rem; font-weight: 600;
+}
+
+/* ── COMPANY CARD (overview) ───────── */
+.co-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+.co-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px; padding: 24px;
+  cursor: pointer;
+  transition: transform .2s, border-color .2s, box-shadow .2s;
+  position: relative; overflow: hidden;
+}
+.co-card::before {
+  content:''; position:absolute;
+  top:0; left:0; right:0; height:3px;
+  background: var(--cc, #fff);
+}
+.co-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--cc, #fff);
+  box-shadow: 0 16px 40px -12px rgba(0,0,0,0.6);
+}
+.co-name {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 1.15rem; font-weight: 800;
+  color: var(--cc, #fff); margin-bottom: 3px;
+}
+.co-type { font-size: 0.73rem; color: var(--muted); margin-bottom: 20px; }
+.co-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+.ck-l { font-size: 0.66rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.ck-v {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 1.35rem; font-weight: 800; margin-top: 2px;
+}
+.co-foot {
+  padding-top: 14px; border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between;
+  font-size: 0.73rem; color: var(--muted);
+}
+.co-cta { font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* ── SUMMARY STRIP ─────────────────── */
+.strip {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 22px 28px;
+  display: flex; gap: 36px; flex-wrap: wrap;
+  align-items: center; margin-bottom: 28px;
+}
+.strip-item {}
+.strip-l { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.strip-v {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 1.7rem; font-weight: 800; margin-top: 2px;
+}
+
+/* ── INSIGHT BOX ───────────────────── */
+.insight-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.insight {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--ic, var(--pe));
+  border-radius: 12px; padding: 14px 18px;
+}
+.insight-label {
+  font-size: 0.65rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--ic, var(--pe)); margin-bottom: 5px;
+}
+.insight-text { font-size: 0.8rem; color: var(--dim); line-height: 1.5; }
+
+/* ── RESPONSIVE ────────────────────── */
+@media (max-width: 680px) {
+  main { padding: 20px 14px; }
+  header, nav { padding: 0 14px; }
+  .kpis { grid-template-columns: repeat(2,1fr); }
+  .strip { gap: 18px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Master<em>plan</em> · Campanhas</div>
+  <div class="header-right">
+    <div class="live-dot" title="Dados atualizados"></div>
+    <div class="period-pill">1–15 Março 2026 · 15 dias</div>
+  </div>
+</header>
+
+<!-- NAV TABS -->
+<nav id="nav">
+  <button class="tab act-all" data-page="all">🌐 Visão Geral</button>
+  <button class="tab" data-page="pe">⚡ Planeta Energia</button>
+  <button class="tab" data-page="mm">🪵 Masterplan Marcenaria</button>
+  <button class="tab" data-page="ub">👟 Usaflex Belém</button>
+  <button class="tab" data-page="hv">🩴 Havaianas</button>
+</nav>
+
+<main>
+
+<!-- ══════════════════════════════════════
+     VISÃO GERAL
+══════════════════════════════════════ -->
+<div id="page-all" class="page show">
+  <div class="ph">
+    <div class="ph-left">
+      <div class="ph-title">
+        <span class="ph-accent" style="background:#fff;box-shadow:0 0 12px rgba(255,255,255,0.3)"></span>
+        Visão Geral — Todas as Contas
+      </div>
+      <div class="ph-sub">4 clientes · Meta Ads + Google Ads · Consolidado 1–15 Mar 2026</div>
+    </div>
+  </div>
+
+  <!-- STRIP -->
+  <div class="strip">
+    <div class="strip-item">
+      <div class="strip-l">Investimento Total</div>
+      <div class="strip-v" style="color:var(--pe)">R$ 9.413</div>
+    </div>
+    <div class="strip-item">
+      <div class="strip-l">Impressões Totais</div>
+      <div class="strip-v">1,16M</div>
+    </div>
+    <div class="strip-item">
+      <div class="strip-l">Cliques Totais</div>
+      <div class="strip-v">7.088</div>
+    </div>
+    <div class="strip-item">
+      <div class="strip-l">Resultados Totais</div>
+      <div class="strip-v">1.793</div>
+    </div>
+    <div class="strip-item">
+      <div class="strip-l">Clientes Ativos</div>
+      <div class="strip-v">4</div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="sl">Distribuição de verba e volume</div>
+  <div class="grid-23">
+    <div class="chart-card">
+      <div class="chart-title">Investimento por plataforma (R$)</div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="chartSpend"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Distribuição do investimento</div>
+      <div class="chart-wrap" style="height:220px;display:flex;align-items:center;justify-content:center;">
+        <canvas id="chartDonut" style="max-height:220px;max-width:260px;"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 2 -->
+  <div class="sl">Alcance e engajamento por conta</div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-title">Impressões por conta (milhares)</div>
+      <div class="chart-wrap" style="height:200px">
+        <canvas id="chartImpr"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Cliques por conta</div>
+      <div class="chart-wrap" style="height:200px">
+        <canvas id="chartClicks"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- FUNNEL GERAL -->
+  <div class="sl">Funil consolidado — todas as contas</div>
+  <div class="chart-card">
+    <div class="chart-title">Jornada do usuário — Impressão → Resultado</div>
+    <div class="funnel" id="funnelAll"></div>
+  </div>
+
+  <!-- COMPANY CARDS -->
+  <div class="sl">Resumo por cliente</div>
+  <div class="co-grid">
+    <div class="co-card" style="--cc:var(--pe)" onclick="goPage('pe')">
+      <div class="co-name">⚡ Planeta Energia</div>
+      <div class="co-type">Meta Ads · Google Search · Google PMax · Google Maps</div>
+      <div class="co-kpis">
+        <div><div class="ck-l">Investimento</div><div class="ck-v" style="color:var(--pe)">R$ 6.497</div></div>
+        <div><div class="ck-l">Impressões</div><div class="ck-v">416k</div></div>
+        <div><div class="ck-l">Cliques</div><div class="ck-v">3.565</div></div>
+        <div><div class="ck-l">Conversões</div><div class="ck-v">592</div></div>
+      </div>
+      <div class="co-foot">
+        <span>4 plataformas ativas</span>
+        <span class="co-cta" style="color:var(--pe)">Ver detalhes →</span>
+      </div>
+    </div>
+    <div class="co-card" style="--cc:var(--mm)" onclick="goPage('mm')">
+      <div class="co-name">🪵 Masterplan Marcenaria</div>
+      <div class="co-type">Meta Ads · Google Maps</div>
+      <div class="co-kpis">
+        <div><div class="ck-l">Investimento</div><div class="ck-v" style="color:var(--mm)">R$ 865</div></div>
+        <div><div class="ck-l">Impressões</div><div class="ck-v">33,8k</div></div>
+        <div><div class="ck-l">Cliques</div><div class="ck-v">612</div></div>
+        <div><div class="ck-l">Leads</div><div class="ck-v">29</div></div>
+      </div>
+      <div class="co-foot">
+        <span>2 plataformas</span>
+        <span class="co-cta" style="color:var(--mm)">Ver detalhes →</span>
+      </div>
+    </div>
+    <div class="co-card" style="--cc:var(--ub)" onclick="goPage('ub')">
+      <div class="co-name">👟 Usaflex Belém</div>
+      <div class="co-type">Meta Ads · Facebook + Instagram</div>
+      <div class="co-kpis">
+        <div><div class="ck-l">Investimento</div><div class="ck-v" style="color:var(--ub)">R$ 1.188</div></div>
+        <div><div class="ck-l">Impressões</div><div class="ck-v">330k</div></div>
+        <div><div class="ck-l">Cliques</div><div class="ck-v">1.424</div></div>
+        <div><div class="ck-l">Leads WPP</div><div class="ck-v">379</div></div>
+      </div>
+      <div class="co-foot">
+        <span>4 campanhas</span>
+        <span class="co-cta" style="color:var(--ub)">Ver detalhes →</span>
+      </div>
+    </div>
+    <div class="co-card" style="--cc:var(--hv)" onclick="goPage('hv')">
+      <div class="co-name">🩴 Havaianas</div>
+      <div class="co-type">Meta Ads · Facebook + Instagram</div>
+      <div class="co-kpis">
+        <div><div class="ck-l">Investimento</div><div class="ck-v" style="color:var(--hv)">R$ 863</div></div>
+        <div><div class="ck-l">Impressões</div><div class="ck-v">381k</div></div>
+        <div><div class="ck-l">Alcance</div><div class="ck-v">232k</div></div>
+        <div><div class="ck-l">Resultados</div><div class="ck-v">1.676</div></div>
+      </div>
+      <div class="co-foot">
+        <span>4 campanhas</span>
+        <span class="co-cta" style="color:var(--hv)">Ver detalhes →</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARATIVE TABLE -->
+  <div class="sl">Tabela comparativa geral</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>Conta</th><th>Plataforma</th><th>Investimento</th>
+        <th>Impressões</th><th>Cliques</th><th>CTR</th><th>CPM</th>
+        <th>Resultados</th><th>CPR</th><th>Performance</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><strong style="color:var(--pe)">Planeta Energia</strong></td>
+          <td><span class="plat plat-meta">Meta</span></td>
+          <td>R$ 1.097</td><td>372.146</td><td>1.434</td><td>0,39%</td>
+          <td>R$ 2,95</td><td>239 leads</td><td>R$ 2,15</td>
+          <td><span class="perf perf-ok">▶ Regular</span></td>
+        </tr>
+        <tr>
+          <td><strong style="color:var(--pe)">Planeta Energia</strong></td>
+          <td><span class="plat plat-pmax">PMax</span></td>
+          <td>R$ 1.932</td><td>26.782</td><td>992</td><td>3,70%</td>
+          <td>R$ 72,13</td><td>142 conv.</td><td>R$ 13,61</td>
+          <td><span class="perf perf-good">▲ Ótimo</span></td>
+        </tr>
+        <tr>
+          <td><strong style="color:var(--pe)">Planeta Energia</strong></td>
+          <td><span class="plat plat-google">Search</span></td>
+          <td>R$ 2.894</td><td>10.977</td><td>735</td><td>6,70%</td>
+          <td>R$ 263</td><td>211 conv.</td><td>R$ 13,71</td>
+          <td><span class="perf perf-good">▲ Ótimo</span></td>
+        </tr>
+        <tr>
+          <td><strong style="color:var(--pe)">Planeta Energia</strong></td>
+          <td><span class="plat plat-maps">Maps</span></td>
+          <td>R$ 574</td><td>5.280</td><td>404</td><td>7,65%</td>
+          <td>R$ 108</td><td>8 ligações</td><td>R$ 71,70</td>
+          <td><span class="perf perf-ok">▶ Regular</span></td>
+        </tr>
+        <tr>
+          <td><strong style="color:var(--mm)">Marcenaria</strong></td>
+          <td><span class="plat plat-meta">Meta</span></td>
+          <td>R$ 552</td><td>28.222</td><td>161</td><td>0,57%</td>
+          <td>R$ 19,57</td><td>29 leads</td><td>R$ 19,05</td>
+          <td><span class="perf perf-warn">▼ Atenção</span></td>
+        </tr>
+        <tr>
+          <td><strong style="color:var(--mm)">Marcenaria</strong></td>
+          <td><span class="plat plat-maps">Maps</span></td>
+          <td>R$ 312</td><td>5.590</td><td>304</td><td>5,44%</td>
+          <td>R$ 55,87</td><td>1 ligação</td><td>R$ 312</td>
+          <td><span class="perf perf-ok">▶ Regular</span></td>
+        </tr>
+        <tr>
+          <td><strong style="color:var(--ub)">Usaflex</strong></td>
+          <td><span class="plat plat-meta">Meta</span></td>
+          <td>R$ 1.188</td><td>330.897</td><td>1.424</td><td>0,43%</td>
+          <td>R$ 8,10</td><td>379 leads</td><td>R$ 2,29</td>
+          <td><span class="perf perf-good">▲ Ótimo</span></td>
+        </tr>
+        <tr>
+          <td><strong style="color:var(--hv)">Havaianas</strong></td>
+          <td><span class="plat plat-meta">Meta</span></td>
+          <td>R$ 863</td><td>380.728</td><td>1.141</td><td>0,30%</td>
+          <td>R$ 2,27</td><td>1.676 res.</td><td>R$ 0,52</td>
+          <td><span class="perf perf-good">▲ Ótimo</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PLANETA ENERGIA
+══════════════════════════════════════ -->
+<div id="page-pe" class="page">
+  <div class="ph">
+    <div class="ph-left">
+      <div class="ph-title">
+        <span class="ph-accent" style="background:var(--pe);box-shadow:0 0 12px rgba(0,229,176,0.4)"></span>
+        Planeta Energia
+      </div>
+      <div class="ph-sub">Meta Ads · Google Search · Google PMax · Google Maps &nbsp;|&nbsp; 1–15 Mar 2026</div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="sl">KPIs consolidados</div>
+  <div class="kpis">
+    <div class="kpi" style="--kc:var(--pe)">
+      <div class="kpi-tag">Investimento Total</div>
+      <div class="kpi-val accent">R$ 6.497</div>
+      <div class="kpi-sub">4 plataformas</div>
+    </div>
+    <div class="kpi" style="--kc:#60a5fa">
+      <div class="kpi-tag">Impressões</div>
+      <div class="kpi-val">416k</div>
+      <div class="kpi-sub">Meta + Google</div>
+    </div>
+    <div class="kpi" style="--kc:#fbbf24">
+      <div class="kpi-tag">Cliques Totais</div>
+      <div class="kpi-val">3.565</div>
+      <div class="kpi-sub">Todas plataformas</div>
+    </div>
+    <div class="kpi" style="--kc:var(--pe)">
+      <div class="kpi-tag">Conversões / Leads</div>
+      <div class="kpi-val accent">592</div>
+      <div class="kpi-sub">Leads + Compras + Add to Cart</div>
+      <div class="perf perf-good">▲ Ótimo volume</div>
+    </div>
+    <div class="kpi" style="--kc:#f87171">
+      <div class="kpi-tag">Taxa Conv. Search</div>
+      <div class="kpi-val">28,71%</div>
+      <div class="kpi-sub">Google Search</div>
+      <div class="perf perf-good">▲ Excelente</div>
+    </div>
+    <div class="kpi" style="--kc:#a78bfa">
+      <div class="kpi-tag">Taxa Conv. PMax</div>
+      <div class="kpi-val">9,96%</div>
+      <div class="kpi-sub">Performance Max</div>
+      <div class="perf perf-good">▲ Ótimo</div>
+    </div>
+    <div class="kpi" style="--kc:#fbbf24">
+      <div class="kpi-tag">CPC Search</div>
+      <div class="kpi-val">R$ 3,94</div>
+      <div class="kpi-sub">Google Search</div>
+      <div class="perf perf-ok">▶ Regular</div>
+    </div>
+    <div class="kpi" style="--kc:var(--pe)">
+      <div class="kpi-tag">Chamadas (Maps)</div>
+      <div class="kpi-val">8</div>
+      <div class="kpi-sub">Google Maps direto</div>
+    </div>
+  </div>
+
+  <!-- FUNIL + CHART -->
+  <div class="sl">Funil de conversão por plataforma</div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-title">Funil — Google Search (Alta Intenção)</div>
+      <div class="funnel" id="funnelPeSearch"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Funil — Google Performance Max</div>
+      <div class="funnel" id="funnelPePmax"></div>
+    </div>
+  </div>
+
+  <!-- PLATAFORMAS CHART + STATS -->
+  <div class="sl">Performance por plataforma</div>
+  <div class="grid-32">
+    <div class="chart-card">
+      <div class="chart-title">Investimento vs. Resultados — por plataforma</div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="chartPePlatform"></canvas>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="stat-card">
+        <div class="stat-head">
+          <span class="plat plat-google">Google Search</span>
+        </div>
+        <div class="stat-r"><span class="stat-k">Investimento</span><span class="stat-v" style="color:var(--pe)">R$ 2.893,84</span></div>
+        <div class="stat-r"><span class="stat-k">Cliques</span><span class="stat-v">735</span></div>
+        <div class="stat-r"><span class="stat-k">CTR</span><span class="stat-v">6,70% <span class="perf perf-good" style="margin-left:4px">▲</span></span></div>
+        <div class="stat-r"><span class="stat-k">Conversões</span><span class="stat-v">211</span></div>
+        <div class="stat-r"><span class="stat-k">Custo/Conv.</span><span class="stat-v">R$ 13,71</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-head">
+          <span class="plat plat-pmax">PMax</span>
+        </div>
+        <div class="stat-r"><span class="stat-k">Investimento</span><span class="stat-v" style="color:var(--pe)">R$ 1.932,20</span></div>
+        <div class="stat-r"><span class="stat-k">CTR</span><span class="stat-v">3,70% <span class="perf perf-good" style="margin-left:4px">▲</span></span></div>
+        <div class="stat-r"><span class="stat-k">Conversões</span><span class="stat-v">142</span></div>
+        <div class="stat-r"><span class="stat-k">Custo/Conv.</span><span class="stat-v">R$ 13,61</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GOOGLE MAPS + META -->
+  <div class="grid-2">
+    <div class="stat-card">
+      <div class="stat-head"><span class="plat plat-maps">Google Maps</span><span class="stat-title">Perfil da Empresa</span></div>
+      <div class="stat-r"><span class="stat-k">Investimento</span><span class="stat-v" style="color:var(--pe)">R$ 573,62</span></div>
+      <div class="stat-r"><span class="stat-k">Impressões</span><span class="stat-v">5.280</span></div>
+      <div class="stat-r"><span class="stat-k">Cliques</span><span class="stat-v">404</span></div>
+      <div class="stat-r"><span class="stat-k">Chamadas</span><span class="stat-v">8 <span class="perf perf-ok" style="margin-left:4px">▶</span></span></div>
+      <div class="stat-r"><span class="stat-k">Orçamento/dia</span><span class="stat-v">R$ 50,00</span></div>
+      <div class="stat-r"><span class="stat-k">Cobertura</span><span class="stat-v">Belém · Ananindeua</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-head"><span class="plat plat-meta">Meta Ads</span><span class="stat-title">Facebook + Instagram</span></div>
+      <div class="stat-r"><span class="stat-k">Investimento</span><span class="stat-v" style="color:var(--pe)">R$ 1.097,22</span></div>
+      <div class="stat-r"><span class="stat-k">Alcance</span><span class="stat-v">212.785</span></div>
+      <div class="stat-r"><span class="stat-k">Impressões</span><span class="stat-v">372.146</span></div>
+      <div class="stat-r"><span class="stat-k">Leads WPP</span><span class="stat-v">239</span></div>
+      <div class="stat-r"><span class="stat-k">Add to Cart</span><span class="stat-v">35</span></div>
+      <div class="stat-r"><span class="stat-k">Compras</span><span class="stat-v">4</span></div>
+    </div>
+  </div>
+
+  <!-- CAMPANHAS META -->
+  <div class="sl">Campanhas Meta — detalhamento</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Campanha</th><th>Status</th><th>Objetivo</th><th>Verba</th><th>Alcance</th><th>Cliques</th><th>Resultado</th><th>CPR</th><th>Perf.</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>[REC] Frete + Material Elétrico</td>
+          <td><span class="sb sb-on">Ativo</span></td><td>Reconhecimento</td>
+          <td>R$ 302,19</td><td>212.785</td><td>4</td>
+          <td>212.785 alcance</td><td>R$ 1,42</td>
+          <td><span class="perf perf-ok">▶</span></td>
+        </tr>
+        <tr>
+          <td>[CATÁLOGO] Dados Carrinho</td>
+          <td><span class="sb sb-on">Ativo</span></td><td>Add to Cart</td>
+          <td>R$ 115,78</td><td>4.920</td><td>943</td>
+          <td>35 carrinho</td><td>R$ 3,31</td>
+          <td><span class="perf perf-ok">▶</span></td>
+        </tr>
+        <tr>
+          <td>[CATÁLOGO] ADV+ Compra</td>
+          <td><span class="sb sb-on">Ativo</span></td><td>Compras</td>
+          <td>R$ 165,54</td><td>10.548</td><td>771</td>
+          <td>4 compras</td><td>R$ 41,39</td>
+          <td><span class="perf perf-warn">▼</span></td>
+        </tr>
+        <tr>
+          <td>[P1] Cheque Moradia IG/FB</td>
+          <td><span class="sb sb-on">Ativo</span></td><td>Mensagens WPP</td>
+          <td>R$ 513,71</td><td>27.197</td><td>716</td>
+          <td>239 leads</td><td>R$ 2,15</td>
+          <td><span class="perf perf-good">▲</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div class="sl">Pontos de atenção e destaques</div>
+  <div class="insight-grid">
+    <div class="insight" style="--ic:var(--good)">
+      <div class="insight-label">✅ Destaque</div>
+      <div class="insight-text">Google Search com <strong>28,71% de taxa de conversão</strong> — excelente para o segmento de material elétrico. Cada clique está gerando resultado.</div>
+    </div>
+    <div class="insight" style="--ic:var(--good)">
+      <div class="insight-label">✅ Destaque</div>
+      <div class="insight-text">CPL de <strong>R$ 2,15 no WhatsApp</strong> (campanha Cheque Moradia) é muito eficiente para o segmento B2C de material elétrico.</div>
+    </div>
+    <div class="insight" style="--ic:var(--ok)">
+      <div class="insight-label">⚠️ Atenção</div>
+      <div class="insight-text">Campanha de <strong>Compras (catálogo)</strong> com custo/compra de R$41,39 — avaliar rentabilidade vs. ticket médio do produto.</div>
+    </div>
+    <div class="insight" style="--ic:var(--ok)">
+      <div class="insight-label">⚠️ Atenção</div>
+      <div class="insight-text"><strong>Google Maps</strong> gerou apenas 8 ligações com R$574 investidos. Revisar configuração de extensão de chamada e horários.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MASTERPLAN MARCENARIA
+══════════════════════════════════════ -->
+<div id="page-mm" class="page">
+  <div class="ph">
+    <div class="ph-left">
+      <div class="ph-title">
+        <span class="ph-accent" style="background:var(--mm);box-shadow:0 0 12px rgba(167,139,250,0.4)"></span>
+        Masterplan Marcenaria
+      </div>
+      <div class="ph-sub">Meta Ads · Google Maps &nbsp;|&nbsp; 1–15 Mar 2026</div>
+    </div>
+  </div>
+
+  <div class="sl">KPIs da conta</div>
+  <div class="kpis">
+    <div class="kpi" style="--kc:var(--mm)">
+      <div class="kpi-tag">Investimento Total</div>
+      <div class="kpi-val accent">R$ 865</div>
+      <div class="kpi-sub">Meta + Google Maps</div>
+    </div>
+    <div class="kpi" style="--kc:#60a5fa">
+      <div class="kpi-tag">Impressões</div>
+      <div class="kpi-val">33.812</div>
+      <div class="kpi-sub">Meta: 28.222 | Maps: 5.590</div>
+    </div>
+    <div class="kpi" style="--kc:#fbbf24">
+      <div class="kpi-tag">Cliques Totais</div>
+      <div class="kpi-val">612</div>
+      <div class="kpi-sub">Meta: 308 | Maps: 304</div>
+    </div>
+    <div class="kpi" style="--kc:var(--mm)">
+      <div class="kpi-tag">Leads (WPP)</div>
+      <div class="kpi-val accent">29</div>
+      <div class="kpi-sub">Meta Ads</div>
+      <div class="perf perf-warn">▼ CPL elevado</div>
+    </div>
+    <div class="kpi" style="--kc:#f87171">
+      <div class="kpi-tag">CPL Meta</div>
+      <div class="kpi-val">R$ 19,05</div>
+      <div class="kpi-sub">Por lead WhatsApp</div>
+      <div class="perf perf-warn">▼ Acima do ideal</div>
+    </div>
+    <div class="kpi" style="--kc:#fbbf24">
+      <div class="kpi-tag">Status Campanha</div>
+      <div class="kpi-val" style="font-size:1.1rem;color:var(--ok)">Pausada</div>
+      <div class="kpi-sub">Campanha Meta inativa</div>
+    </div>
+  </div>
+
+  <!-- FUNIL -->
+  <div class="sl">Funil de conversão — Meta Ads</div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-title">Funil — Meta Ads Marcenaria</div>
+      <div class="funnel" id="funnelMm"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Custo por lead por conjunto de anúncios</div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="chartMmCpl"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLATAFORMAS -->
+  <div class="sl">Por plataforma</div>
+  <div class="grid-2">
+    <div class="stat-card">
+      <div class="stat-head"><span class="plat plat-meta">Meta Ads</span><span class="stat-title">Facebook + Instagram</span></div>
+      <div class="stat-r"><span class="stat-k">Investimento</span><span class="stat-v" style="color:var(--mm)">R$ 552,41</span></div>
+      <div class="stat-r"><span class="stat-k">Alcance</span><span class="stat-v">16.259</span></div>
+      <div class="stat-r"><span class="stat-k">Impressões</span><span class="stat-v">28.222</span></div>
+      <div class="stat-r"><span class="stat-k">Frequência</span><span class="stat-v">1,74x</span></div>
+      <div class="stat-r"><span class="stat-k">Cliques link</span><span class="stat-v">161</span></div>
+      <div class="stat-r"><span class="stat-k">Leads</span><span class="stat-v">29 <span class="perf perf-warn" style="margin-left:4px">▼</span></span></div>
+      <div class="stat-r"><span class="stat-k">CPL</span><span class="stat-v">R$ 19,05</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-head"><span class="plat plat-maps">Google Maps</span><span class="stat-title">Perfil da Empresa</span></div>
+      <div class="stat-r"><span class="stat-k">Investimento</span><span class="stat-v" style="color:var(--mm)">R$ 312,34</span></div>
+      <div class="stat-r"><span class="stat-k">Impressões</span><span class="stat-v">5.590</span></div>
+      <div class="stat-r"><span class="stat-k">Cliques</span><span class="stat-v">304</span></div>
+      <div class="stat-r"><span class="stat-k">CTR</span><span class="stat-v">5,44% <span class="perf perf-good" style="margin-left:4px">▲</span></span></div>
+      <div class="stat-r"><span class="stat-k">Chamadas</span><span class="stat-v">1</span></div>
+      <div class="stat-r"><span class="stat-k">Ações Locais</span><span class="stat-v">0</span></div>
+    </div>
+  </div>
+
+  <div class="sl">Conjuntos de anúncios Meta</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Conjunto</th><th>Status</th><th>Verba</th><th>Alcance</th><th>Impressões</th><th>Cliques</th><th>Leads</th><th>CPL</th><th>Perf.</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>B2B / Marcenaria Profissional</td>
+          <td><span class="sb sb-off">Inativo</span></td>
+          <td>R$ 161,22</td><td>3.857</td><td>6.464</td><td>55</td><td>5</td>
+          <td>R$ 32,24</td><td><span class="perf perf-warn">▼</span></td>
+        </tr>
+        <tr>
+          <td>Design & Arquitetura / Alta Qualidade</td>
+          <td><span class="sb sb-off">Inativo</span></td>
+          <td>R$ 21,66</td><td>805</td><td>979</td><td>4</td><td>1</td>
+          <td>R$ 21,66</td><td><span class="perf perf-warn">▼</span></td>
+        </tr>
+        <tr>
+          <td>Melhoria da Casa / DIY / Amplo</td>
+          <td><span class="sb sb-off">Inativo</span></td>
+          <td>R$ 369,53</td><td>13.409</td><td>20.779</td><td>102</td><td>23</td>
+          <td>R$ 16,07</td><td><span class="perf perf-ok">▶</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sl">Pontos de atenção</div>
+  <div class="insight-grid">
+    <div class="insight" style="--ic:var(--warn)">
+      <div class="insight-label">🔴 Crítico</div>
+      <div class="insight-text">CPL de <strong>R$ 19,05</strong> está acima do recomendado para marcenaria. Público "B2B Profissional" com R$32/lead — reavaliar segmentação.</div>
+    </div>
+    <div class="insight" style="--ic:var(--ok)">
+      <div class="insight-label">⚠️ Atenção</div>
+      <div class="insight-text">Campanha Meta está <strong>pausada</strong>. Ausência de anúncios ativos impede aprendizado e escala. Recomendar retomada com ajustes de público.</div>
+    </div>
+    <div class="insight" style="--ic:var(--good)">
+      <div class="insight-label">✅ Destaque</div>
+      <div class="insight-text">Google Maps com CTR de <strong>5,44%</strong> mostra intenção local forte. Potencial para aumentar budget no Maps para capturar mais leads qualificados.</div>
+    </div>
+    <div class="insight" style="--ic:var(--good)">
+      <div class="insight-label">✅ Oportunidade</div>
+      <div class="insight-text">Conjunto "Melhoria da Casa" teve o <strong>melhor CPL (R$16,07)</strong> com maior volume. Deve ser o foco ao retomar campanhas.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     USAFLEX BELÉM
+══════════════════════════════════════ -->
+<div id="page-ub" class="page">
+  <div class="ph">
+    <div class="ph-left">
+      <div class="ph-title">
+        <span class="ph-accent" style="background:var(--ub);box-shadow:0 0 12px rgba(251,146,60,0.4)"></span>
+        Usaflex Belém
+      </div>
+      <div class="ph-sub">Meta Ads · Facebook + Instagram &nbsp;|&nbsp; 1–15 Mar 2026</div>
+    </div>
+  </div>
+
+  <div class="sl">KPIs da conta</div>
+  <div class="kpis">
+    <div class="kpi" style="--kc:var(--ub)">
+      <div class="kpi-tag">Investimento Total</div>
+      <div class="kpi-val accent">R$ 1.188</div>
+      <div class="kpi-sub">4 campanhas</div>
+    </div>
+    <div class="kpi" style="--kc:#60a5fa">
+      <div class="kpi-tag">Impressões</div>
+      <div class="kpi-val">330.897</div>
+    </div>
+    <div class="kpi" style="--kc:var(--ub)">
+      <div class="kpi-tag">Alcance</div>
+      <div class="kpi-val">193.955</div>
+      <div class="kpi-sub">Pessoas únicas</div>
+    </div>
+    <div class="kpi" style="--kc:#fbbf24">
+      <div class="kpi-tag">Cliques no Link</div>
+      <div class="kpi-val">1.424</div>
+    </div>
+    <div class="kpi" style="--kc:var(--ub)">
+      <div class="kpi-tag">Leads WPP</div>
+      <div class="kpi-val accent">379</div>
+      <div class="kpi-sub">2 campanhas de venda</div>
+      <div class="perf perf-good">▲ Eficiente</div>
+    </div>
+    <div class="kpi" style="--kc:var(--good)">
+      <div class="kpi-tag">CPL Médio</div>
+      <div class="kpi-val">R$ 2,29</div>
+      <div class="kpi-sub">Por lead WhatsApp</div>
+      <div class="perf perf-good">▲ Excelente</div>
+    </div>
+    <div class="kpi" style="--kc:#fbbf24">
+      <div class="kpi-tag">CPM Médio</div>
+      <div class="kpi-val">R$ 8,10</div>
+    </div>
+    <div class="kpi" style="--kc:#f87171">
+      <div class="kpi-tag">Frequência Média</div>
+      <div class="kpi-val">1,71x</div>
+      <div class="kpi-sub">Saudável</div>
+    </div>
+  </div>
+
+  <!-- FUNIL + CHART -->
+  <div class="sl">Funil e performance por campanha</div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-title">Funil — Usaflex Meta Ads (campanhas de venda)</div>
+      <div class="funnel" id="funnelUb"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Leads por campanha</div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="chartUbLeads"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="sl">Campanhas — detalhamento</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Campanha</th><th>Status</th><th>Objetivo</th><th>Verba</th><th>Alcance</th><th>Impressões</th><th>Cliques</th><th>Resultado</th><th>CPR</th><th>Perf.</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>[ABERTO][REC] Mala Home</td>
+          <td><span class="sb sb-off">Inativo</span></td><td>Reconhecimento</td>
+          <td>R$ 249,71</td><td>131.210</td><td>222.693</td><td>121</td>
+          <td>131k alcance</td><td>R$ 1,90</td>
+          <td><span class="perf perf-ok">▶</span></td>
+        </tr>
+        <tr>
+          <td>[VENDA][WPP] IT Center</td>
+          <td><span class="sb sb-off">Inativo</span></td><td>Leads WPP</td>
+          <td>R$ 518,77</td><td>41.516</td><td>69.699</td><td>814</td>
+          <td>234 leads</td><td>R$ 2,22</td>
+          <td><span class="perf perf-good">▲</span></td>
+        </tr>
+        <tr>
+          <td>[MORNO][WPP-VENDA] PQS</td>
+          <td><span class="sb sb-on">Ativo</span></td><td>Leads WPP</td>
+          <td>R$ 360,93</td><td>16.918</td><td>34.257</td><td>435</td>
+          <td>145 leads</td><td>R$ 2,49</td>
+          <td><span class="perf perf-good">▲</span></td>
+        </tr>
+        <tr>
+          <td>[TURBO] Onde o estilo encontra...</td>
+          <td><span class="sb sb-off">Inativo</span></td><td>Visitas perfil</td>
+          <td>R$ 58,25</td><td>3.311</td><td>4.248</td><td>54</td>
+          <td>56 visitas</td><td>R$ 1,04</td>
+          <td><span class="perf perf-ok">▶</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sl">Pontos de atenção e destaques</div>
+  <div class="insight-grid">
+    <div class="insight" style="--ic:var(--good)">
+      <div class="insight-label">✅ Destaque</div>
+      <div class="insight-text">CPL de <strong>R$ 2,29</strong> é um dos melhores entre as contas. Campanha IT Center gerou 234 leads com custo médio de R$2,22.</div>
+    </div>
+    <div class="insight" style="--ic:var(--good)">
+      <div class="insight-label">✅ Destaque</div>
+      <div class="insight-text">Público "Semelhantes LL 1% Compradores" performou muito bem — audiência de alta qualidade com conversão eficiente.</div>
+    </div>
+    <div class="insight" style="--ic:var(--ok)">
+      <div class="insight-label">⚠️ Atenção</div>
+      <div class="insight-text"><strong>3 de 4 campanhas pausadas</strong>. Com apenas 1 campanha ativa, o potencial de escala está limitado. Recomendar reativação das melhores campanhas.</div>
+    </div>
+    <div class="insight" style="--ic:var(--ok)">
+      <div class="insight-label">⚠️ Oportunidade</div>
+      <div class="insight-text">Campanha de <strong>Reconhecimento gerou 131k de alcance</strong> por R$249. Pode ser escalada para alimentar o funil de vendas com novos públicos.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     HAVAIANAS
+══════════════════════════════════════ -->
+<div id="page-hv" class="page">
+  <div class="ph">
+    <div class="ph-left">
+      <div class="ph-title">
+        <span class="ph-accent" style="background:var(--hv);box-shadow:0 0 12px rgba(244,63,94,0.4)"></span>
+        Havaianas
+      </div>
+      <div class="ph-sub">Meta Ads · Facebook + Instagram &nbsp;|&nbsp; 1–15 Mar 2026</div>
+    </div>
+  </div>
+
+  <div class="sl">KPIs da conta</div>
+  <div class="kpis">
+    <div class="kpi" style="--kc:var(--hv)">
+      <div class="kpi-tag">Investimento Total</div>
+      <div class="kpi-val accent">R$ 863</div>
+      <div class="kpi-sub">4 campanhas ativas</div>
+    </div>
+    <div class="kpi" style="--kc:#60a5fa">
+      <div class="kpi-tag">Impressões</div>
+      <div class="kpi-val">380.728</div>
+    </div>
+    <div class="kpi" style="--kc:var(--hv)">
+      <div class="kpi-tag">Alcance</div>
+      <div class="kpi-val">232.281</div>
+      <div class="kpi-sub">Pessoas únicas</div>
+    </div>
+    <div class="kpi" style="--kc:#fbbf24">
+      <div class="kpi-tag">Cliques</div>
+      <div class="kpi-val">1.141</div>
+    </div>
+    <div class="kpi" style="--kc:var(--hv)">
+      <div class="kpi-tag">Leads WPP</div>
+      <div class="kpi-val accent">489</div>
+      <div class="kpi-sub">CPL R$ 0,81</div>
+      <div class="perf perf-good">▲ Melhor CPL</div>
+    </div>
+    <div class="kpi" style="--kc:var(--good)">
+      <div class="kpi-tag">CPM Médio</div>
+      <div class="kpi-val">R$ 2,27</div>
+      <div class="kpi-sub">Melhor entre todas as contas</div>
+      <div class="perf perf-good">▲ Excelente</div>
+    </div>
+    <div class="kpi" style="--kc:#a78bfa">
+      <div class="kpi-tag">Visitas ao Perfil</div>
+      <div class="kpi-val">1.187</div>
+      <div class="kpi-sub">CPV R$ 0,19</div>
+    </div>
+    <div class="kpi" style="--kc:#fbbf24">
+      <div class="kpi-tag">Alcance Local</div>
+      <div class="kpi-val">132k</div>
+      <div class="kpi-sub">IT Center + Formosa</div>
+    </div>
+  </div>
+
+  <!-- FUNIL + CHART -->
+  <div class="sl">Funil de conversão e distribuição</div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-title">Funil — Havaianas Meta Ads</div>
+      <div class="funnel" id="funnelHv"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Distribuição de verba por objetivo</div>
+      <div class="chart-wrap" style="height:220px;display:flex;align-items:center;justify-content:center;">
+        <canvas id="chartHvDonut" style="max-height:220px;max-width:260px;"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANÚNCIOS -->
+  <div class="sl">Anúncios — performance</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Anúncio</th><th>Qualidade</th><th>Impressões</th><th>Cliques</th><th>CTR</th><th>Resultado</th><th>CPR</th><th>Perf.</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Post IG — Havaianas no iFood</td>
+          <td><span class="sb sb-on">Acima da Média</span></td>
+          <td>43.708</td><td>1.151</td><td>2,63%</td>
+          <td>1.187 visitas</td><td>R$ 0,19</td>
+          <td><span class="perf perf-good">▲ Excelente</span></td>
+        </tr>
+        <tr>
+          <td>HAV LOOFY 04</td>
+          <td><span class="sb sb-on">Acima da Média</span></td>
+          <td>108.861</td><td>1.047</td><td>0,96%</td>
+          <td>487 leads</td><td>R$ 0,80</td>
+          <td><span class="perf perf-good">▲ Excelente</span></td>
+        </tr>
+        <tr>
+          <td>HAV 01</td>
+          <td><span class="sb sb-off">—</span></td>
+          <td>191</td><td>5</td><td>2,62%</td>
+          <td>1 lead</td><td>R$ 0,99</td>
+          <td><span class="perf perf-ok">▶</span></td>
+        </tr>
+        <tr>
+          <td>HAV br02</td>
+          <td><span class="sb sb-off">—</span></td>
+          <td>986</td><td>10</td><td>1,01%</td>
+          <td>1 lead</td><td>R$ 6,83</td>
+          <td><span class="perf perf-warn">▼</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sl">Campanhas — detalhamento</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Campanha</th><th>Status</th><th>Objetivo</th><th>Verba</th><th>Alcance</th><th>Resultado</th><th>CPR</th><th>Perf.</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>[MORNO][HAV][WPP][MF]</td>
+          <td><span class="sb sb-on">Ativo</span></td><td>Leads WPP</td>
+          <td>R$ 395,94</td><td>62.319</td>
+          <td>489 leads</td><td>R$ 0,81</td>
+          <td><span class="perf perf-good">▲ Melhor CPL</span></td>
+        </tr>
+        <tr>
+          <td>[TURBO] Post Havaianas no iFood</td>
+          <td><span class="sb sb-on">Ativo</span></td><td>Visitas perfil</td>
+          <td>R$ 225,43</td><td>31.348</td>
+          <td>1.187 visitas</td><td>R$ 0,19</td>
+          <td><span class="perf perf-good">▲</span></td>
+        </tr>
+        <tr>
+          <td>[FRIO][REC LOCAL] IT Center</td>
+          <td><span class="sb sb-on">Ativo</span></td><td>Alcance Local</td>
+          <td>R$ 120,92</td><td>66.062</td>
+          <td>66k alcance</td><td>R$ 1,83</td>
+          <td><span class="perf perf-ok">▶</span></td>
+        </tr>
+        <tr>
+          <td>[FRIO][REC LOCAL] Formosa</td>
+          <td><span class="sb sb-on">Ativo</span></td><td>Alcance Local</td>
+          <td>R$ 120,97</td><td>66.536</td>
+          <td>66k alcance</td><td>R$ 1,82</td>
+          <td><span class="perf perf-ok">▶</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sl">Pontos de atenção e destaques</div>
+  <div class="insight-grid">
+    <div class="insight" style="--ic:var(--good)">
+      <div class="insight-label">✅ Melhor da carteira</div>
+      <div class="insight-text">CPL de <strong>R$ 0,81</strong> e CPM de <strong>R$ 2,27</strong> — os melhores indicadores entre todos os clientes. Campanha LOOFY altamente eficiente.</div>
+    </div>
+    <div class="insight" style="--ic:var(--good)">
+      <div class="insight-label">✅ Destaque criativo</div>
+      <div class="insight-text">Post "Havaianas no iFood" com CTR de <strong>2,63%</strong> é excelente para Meta Ads. Formato de post nativo performou muito acima da média.</div>
+    </div>
+    <div class="insight" style="--ic:var(--ok)">
+      <div class="insight-label">⚠️ Oportunidade</div>
+      <div class="insight-text">As 2 campanhas de alcance local (IT Center + Formosa) têm bom custo por alcance (R$1,82). Podem ser aliadas para aumentar a base de retargeting.</div>
+    </div>
+    <div class="insight" style="--ic:var(--warn)">
+      <div class="insight-label">🔴 Atenção</div>
+      <div class="insight-text">HAV br02 com CPL de <strong>R$6,83</strong> vs R$0,81 da LOOFY — grande discrepância. Recomendar pausar HAV br02 e escalar o criativo LOOFY.</div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+/* ── NAVIGATION ────────────────────── */
+const tabs = document.querySelectorAll('.tab');
+const classMap = { all:'act-all', pe:'act-pe', mm:'act-mm', ub:'act-ub', hv:'act-hv' };
+
+function goPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('show'));
+  tabs.forEach(t => { t.className = 'tab'; });
+  const page = document.getElementById('page-' + id);
+  page.classList.add('show');
+  const btn = [...tabs].find(t => t.dataset.page === id);
+  if (btn) btn.classList.add(classMap[id]);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+tabs.forEach(t => {
+  t.addEventListener('click', () => goPage(t.dataset.page));
+});
+
+/* ── CHART DEFAULTS ────────────────── */
+Chart.defaults.color = '#5a6880';
+Chart.defaults.font.family = "'Instrument Sans', sans-serif";
+Chart.defaults.font.size = 11;
+
+const COLORS = {
+  pe: '#00e5b0', mm: '#a78bfa', ub: '#fb923c', hv: '#f43f5e',
+  google: '#f87171', pmax: '#fbbf24', maps: '#34d399', meta: '#60a5fa',
+  good: '#22c55e', ok: '#eab308', warn: '#ef4444'
+};
+
+const gridColor = 'rgba(255,255,255,0.04)';
+const baseOpts = {
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false, backgroundColor: '#0f1520', titleColor: '#dde4f0', bodyColor: '#8a97b0', borderColor: 'rgba(255,255,255,0.08)', borderWidth: 1, padding: 12, cornerRadius: 10 } },
+  scales: {
+    x: { grid: { color: gridColor }, ticks: { color: '#5a6880' } },
+    y: { grid: { color: gridColor }, ticks: { color: '#5a6880' } }
+  }
+};
+
+/* ── OVERVIEW: SPEND BAR CHART ─────── */
+new Chart(document.getElementById('chartSpend'), {
+  type: 'bar',
+  data: {
+    labels: ['PE · Meta', 'PE · PMax', 'PE · Search', 'PE · Maps', 'MM · Meta', 'MM · Maps', 'Usaflex · Meta', 'Havaianas · Meta'],
+    datasets: [{
+      label: 'Investimento (R$)',
+      data: [1097, 1932, 2894, 574, 552, 312, 1188, 863],
+      backgroundColor: [
+        COLORS.pe+'99', COLORS.pe+'bb', COLORS.pe, COLORS.pe+'66',
+        COLORS.mm+'99', COLORS.mm+'66',
+        COLORS.ub+'cc', COLORS.hv+'cc'
+      ],
+      borderRadius: 8, borderSkipped: false
+    }]
+  },
+  options: { ...baseOpts, plugins: { ...baseOpts.plugins, tooltip: { ...baseOpts.plugins.tooltip, callbacks: { label: ctx => ' R$ ' + ctx.raw.toLocaleString('pt-BR') } } } }
+});
+
+/* ── OVERVIEW: DONUT ───────────────── */
+new Chart(document.getElementById('chartDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['PE · Meta', 'PE · PMax', 'PE · Search', 'PE · Maps', 'MM · Meta', 'MM · Maps', 'Usaflex', 'Havaianas'],
+    datasets: [{
+      data: [1097, 1932, 2894, 574, 552, 312, 1188, 863],
+      backgroundColor: [COLORS.pe+'cc', COLORS.pe+'99', COLORS.pe, COLORS.pe+'55', COLORS.mm+'cc', COLORS.mm+'77', COLORS.ub+'cc', COLORS.hv+'cc'],
+      borderWidth: 2, borderColor: '#06090f', hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '68%',
+    plugins: {
+      legend: { display: true, position: 'right', labels: { color: '#8a97b0', padding: 10, font: { size: 10 }, boxWidth: 10, boxHeight: 10 } },
+      tooltip: { ...baseOpts.plugins.tooltip, callbacks: { label: ctx => ' R$ ' + ctx.raw.toLocaleString('pt-BR') } }
+    }
+  }
+});
+
+/* ── OVERVIEW: IMPRESSIONS ─────────── */
+new Chart(document.getElementById('chartImpr'), {
+  type: 'bar',
+  data: {
+    labels: ['Planeta Energia', 'Marcenaria', 'Usaflex', 'Havaianas'],
+    datasets: [{
+      label: 'Impressões (mil)',
+      data: [415.9, 33.8, 330.9, 380.7],
+      backgroundColor: [COLORS.pe+'cc', COLORS.mm+'cc', COLORS.ub+'cc', COLORS.hv+'cc'],
+      borderRadius: 10, borderSkipped: false
+    }]
+  },
+  options: { ...baseOpts, plugins: { ...baseOpts.plugins, tooltip: { ...baseOpts.plugins.tooltip, callbacks: { label: ctx => ' ' + ctx.raw.toFixed(1) + 'k impressões' } } } }
+});
+
+/* ── OVERVIEW: CLICKS ──────────────── */
+new Chart(document.getElementById('chartClicks'), {
+  type: 'bar',
+  data: {
+    labels: ['Planeta Energia', 'Marcenaria', 'Usaflex', 'Havaianas'],
+    datasets: [{
+      label: 'Cliques',
+      data: [3565, 612, 1424, 1141],
+      backgroundColor: [COLORS.pe+'cc', COLORS.mm+'cc', COLORS.ub+'cc', COLORS.hv+'cc'],
+      borderRadius: 10, borderSkipped: false
+    }]
+  },
+  options: baseOpts
+});
+
+/* ── PE: PLATFORM CHART ────────────── */
+new Chart(document.getElementById('chartPePlatform'), {
+  type: 'bar',
+  data: {
+    labels: ['Meta', 'PMax', 'Search', 'Maps'],
+    datasets: [
+      { label: 'Investimento (R$)', data: [1097, 1932, 2894, 574], backgroundColor: COLORS.pe+'66', borderRadius: 6, borderSkipped: false },
+      { label: 'Conversões/Leads', data: [239, 142, 211, 8], backgroundColor: COLORS.pe, borderRadius: 6, borderSkipped: false }
+    ]
+  },
+  options: { ...baseOpts, plugins: { ...baseOpts.plugins, legend: { display: true, position: 'top', labels: { color: '#8a97b0', padding: 16, boxWidth: 10, boxHeight: 10 } } } }
+});
+
+/* ── MM: CPL CHART ─────────────────── */
+new Chart(document.getElementById('chartMmCpl'), {
+  type: 'bar',
+  data: {
+    labels: ['B2B Profissional', 'Design & Arq.', 'Melhoria da Casa'],
+    datasets: [{
+      label: 'CPL (R$)',
+      data: [32.24, 21.66, 16.07],
+      backgroundColor: [COLORS.warn + 'cc', COLORS.ok + 'cc', COLORS.good + 'cc'],
+      borderRadius: 10, borderSkipped: false
+    }]
+  },
+  options: { ...baseOpts, indexAxis: 'y', plugins: { ...baseOpts.plugins, tooltip: { ...baseOpts.plugins.tooltip, callbacks: { label: ctx => ' R$ ' + ctx.raw.toFixed(2) + '/lead' } } } }
+});
+
+/* ── UB: LEADS CHART ───────────────── */
+new Chart(document.getElementById('chartUbLeads'), {
+  type: 'bar',
+  data: {
+    labels: ['IT Center (WPP)', 'PQS Morno (WPP)', 'Reconhecimento', 'Turbo (Perfil)'],
+    datasets: [{
+      label: 'Leads / Resultados',
+      data: [234, 145, 0, 56],
+      backgroundColor: [COLORS.ub, COLORS.ub + 'aa', COLORS.ub + '33', COLORS.ub + '66'],
+      borderRadius: 10, borderSkipped: false
+    }]
+  },
+  options: { ...baseOpts, indexAxis: 'y' }
+});
+
+/* ── HV: DONUT ─────────────────────── */
+new Chart(document.getElementById('chartHvDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Leads WPP', 'Alcance IT Center', 'Alcance Formosa', 'Visitas Perfil'],
+    datasets: [{
+      data: [395.94, 120.92, 120.97, 225.43],
+      backgroundColor: [COLORS.hv, COLORS.hv+'99', COLORS.hv+'66', COLORS.hv+'44'],
+      borderWidth: 2, borderColor: '#06090f', hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '65%',
+    plugins: {
+      legend: { display: true, position: 'bottom', labels: { color: '#8a97b0', padding: 12, font: { size: 10 }, boxWidth: 10, boxHeight: 10 } },
+      tooltip: { ...baseOpts.plugins.tooltip, callbacks: { label: ctx => ' R$ ' + ctx.raw.toFixed(2) } }
+    }
+  }
+});
+
+/* ── FUNNEL HELPER ─────────────────── */
+function buildFunnel(id, steps, color) {
+  const container = document.getElementById(id);
+  if (!container) return;
+  const max = steps[0].value;
+  let html = '';
+  steps.forEach((step, i) => {
+    const pct = Math.round((step.value / max) * 100);
+    html += `
+      <div class="funnel-step">
+        <div class="funnel-bar-wrap">
+          <div class="funnel-bar-bg">
+            <div class="funnel-bar-fill" style="width:${pct}%;background:${color};opacity:${0.95 - i * 0.15}">
+              <span class="funnel-bar-label">${step.label}</span>
+            </div>
+          </div>
+        </div>
+        <div class="funnel-meta">
+          <div class="funnel-num">${step.value.toLocaleString('pt-BR')}</div>
+          ${i > 0 ? `<div class="funnel-pct">${pct}% do topo</div>` : ''}
+        </div>
+      </div>`;
+    if (i < steps.length - 1) {
+      const rate = ((steps[i+1].value / step.value) * 100).toFixed(1);
+      html += `<div class="funnel-arrow">
+        <div class="funnel-arrow-line">▼ taxa</div>
+        <div class="funnel-arrow-rate">${rate}% → próx. etapa</div>
+      </div>`;
+    }
+  });
+  container.innerHTML = html;
+}
+
+/* ── ALL FUNNELS ───────────────────── */
+buildFunnel('funnelAll', [
+  { label: 'Impressões', value: 1161204 },
+  { label: 'Cliques', value: 7088 },
+  { label: 'Leads / Conversões', value: 1793 }
+], '#ffffff');
+
+buildFunnel('funnelPeSearch', [
+  { label: 'Impressões', value: 10977 },
+  { label: 'Cliques', value: 735 },
+  { label: 'Conversões', value: 211 }
+], COLORS.pe);
+
+buildFunnel('funnelPePmax', [
+  { label: 'Impressões', value: 26782 },
+  { label: 'Cliques', value: 992 },
+  { label: 'Conversões', value: 142 }
+], '#fbbf24');
+
+buildFunnel('funnelMm', [
+  { label: 'Impressões', value: 28222 },
+  { label: 'Cliques (todos)', value: 308 },
+  { label: 'Cliques no link', value: 161 },
+  { label: 'Leads WPP', value: 29 }
+], COLORS.mm);
+
+buildFunnel('funnelUb', [
+  { label: 'Impressões', value: 108206 },
+  { label: 'Cliques', value: 1249 },
+  { label: 'Leads WPP', value: 379 }
+], COLORS.ub);
+
+buildFunnel('funnelHv', [
+  { label: 'Alcance', value: 232281 },
+  { label: 'Impressões', value: 380728 },
+  { label: 'Cliques', value: 1141 },
+  { label: 'Leads / Visitas', value: 1676 }
+], COLORS.hv);
+</script>
+</body>
+</html>
